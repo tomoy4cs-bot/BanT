@@ -155,3 +155,17 @@ nav.tab .ic{font-size:18px;line-height:1}
 nav.tab .on{color:var(--main)}
 .empty{color:var(--mut);text-align:center;padding:36px 10px}
 .src{font-size:10px;border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--mut);font-weight:400;margin-left:4px;white-space:nowrap}
+/* AIごとの印の表 */
+.mt .st th,.mt .st td{padding:6px 4px}
+.mt .st td.h{display:flex;align-items:center;gap:4px;text-align:left;width:118px;max-width:118px;white-space:normal}
+.mt .st td.h .mk{font-size:15px;width:18px}
+.mt .st td.h .wk{min-width:24px;height:24px;font-size:12.5px}
+.mt .st td.h .nm{font-weight:700;font-size:12px;line-height:1.25;word-break:break-all}
+.mt .st td.h .fin{font-size:10.5px;font-weight:800;color:var(--amber);background:var(--amberbg);border-radius:5px;padding:0 4px;flex:none}
+.mt .st th.c,.mt .st td.c{text-align:center;min-width:23px;padding:6px 0}
+.mt .st th:nth-last-child(-n+2),.mt .st td:nth-last-child(-n+2){min-width:26px;padding:6px 2px;text-align:center}
+.mt .st td.c b{font-size:15px}
+.mt .st td.c b.m-{color:#CBD5E1;font-weight:400}
+.mt .st .sep{border-left:1px solid var(--line)}
+.mt .st tr.dim td{background:#FCFDFE}
+.mt .st tr.dim td.h .nm{font-weight:400;color:var(--sub)}

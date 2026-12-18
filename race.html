@@ -52,6 +52,7 @@ async function main() {
   h += `<div class="sec">AI推奨の買い目 <small>なぜこの買い方か</small></div>` + plans(r, V, pick3day);
 
   // 4. 全頭AI評価
+  h += `<div class="sec">AIごとの印 <small>どの馬に、どのAIが印を付けたか</small></div>` + markTable(r, V);
   h += `<div class="sec">全頭のAI評価 <small>タップで詳しく</small></div><section class="card plist">` + V.rows.map((x) => rowHtml(x, V)).join("") + `</section>`;
   h += `<p class="note">確率と印は「一致」（5体のAIの印を点数にしてまとめた予想）のものです。評価バーは、各馬の1着の見込みを押し上げた度合いを軸ごとにまとめ、このレースで一番の馬を100にしています。オッズ・人気は使っていません。</p>`;
   document.getElementById("view").innerHTML = h;
@@ -89,6 +90,24 @@ function plans(r, V, pick3day) {
       : pick3day ? `<b>なぜ見送り？</b> 3連単は1日1レースに絞ります。今日の3連単は<a href="race.html?d=${d}&r=${pick3day.race_no}" style="color:var(--blue);font-weight:700">${pick3day.race_no}R</a>です。` : `<b>なぜ見送り？</b> 今日は買い推奨のレースがないため、3連単も見送ります。`}</div>
     <details class="all"><summary>11点の組み合わせ</summary>${t3.map((c) => c.join("→")).join("　")}</details></div>`;
   return s;
+}
+
+/* AIごとの印：行＝馬（一致の印の順）、列＝各AI。右端に◎の数・印の数・点 */
+function markTable(r, V) {
+  const cols = [["alpha", "アルファ"], ["beta", "ベータ"], ["gamma", "ガンマ"], ["delta", "デルタ"], ["zeta", "ゼータ"], ["epsilon", "イプシロン"], ["eta", "エータ"]].filter(([k]) => r.ais[k]);
+  const W = { "◎": 3, "○": 2, "▲": 1, "△": 0.5 };
+  const mOf = (k, u) => { const q = r.ais[k].p.find((y) => String(+y[0]) === u); return q ? q[4] || "" : ""; };
+  const body = V.rows.map((x) => {
+    const ms = cols.map(([k]) => mOf(k, x.u));
+    const base = cols.map(([k], i) => (B.BASE5.includes(k) ? ms[i] : "")).filter((m) => m);
+    const pts = base.reduce((s, m) => s + (W[m] || 0), 0);
+    const nH = base.filter((m) => m === "◎").length;
+    return `<tr class="${x.mark ? "" : "dim"}"><td class="h"><span class="mk m-${x.mark}">${x.mark}</span>${B.wk(x.u, V.n, x.waku)}<span class="nm">${esc(x.name)}</span>${x.fin ? `<span class="fin">${x.fin}着</span>` : ""}</td>` +
+      ms.map((m, i) => `<td class="c${cols[i][0] === "epsilon" ? " sep" : ""}"><b class="m-${m}">${m || "・"}</b></td>`).join("") +
+      `<td class="sep num">${nH || ""}</td><td class="num">${pts ? (pts % 1 ? pts.toFixed(1) : pts) : ""}</td></tr>`;
+  }).join("");
+  return `<section class="card mt"><div class="st"><table><thead><tr><th>馬（左＝一致の印）</th>${cols.map(([k, l]) => `<th class="c${k === "epsilon" ? " sep" : ""}" title="${l}">${l[0]}</th>`).join("")}<th class="sep">◎数</th><th>点</th></tr></thead><tbody>${body}</tbody></table></div>
+    <p class="note" style="margin:8px 0 0">ア＝アルファ　ベ＝ベータ　ガ＝ガンマ　デ＝デルタ　ゼ＝ゼータ（5体）｜イ＝イプシロン　エ＝エータ（5体をまとめたもの）。「◎数」と「点」（◎3・○2・▲1・△0.5）は5体だけで数え、点の多い順が「一致」の印です。</p></section>`;
 }
 
 function rowHtml(x, V) {
