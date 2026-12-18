@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ばんえいAI予想</title>
+<meta name="theme-color" content="#231a12">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23231a12'/><path d='M6 46 L22 46 L30 30 L38 46 L58 46' fill='none' stroke='%23e8743b' stroke-width='6' stroke-linejoin='round'/><rect x='10' y='50' width='44' height='5' rx='2' fill='%23d9b77e'/></svg>">
+<style>
+:root{--bg:#1b140e;--card:#2a2018;--card2:#33271d;--line:#4a3a2b;--tx:#f3e9dc;--mut:#b9a58e;--acc:#e8743b;--gold:#d9b77e;--ok:#5fbf7a;--ng:#8a7a6a;--hon:#e8743b;--tai:#4fa3e0;--san:#5fbf7a;--del:#b9a58e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;padding-bottom:72px}
+header{position:sticky;top:0;z-index:5;background:#231a12;border-bottom:1px solid var(--line);padding:10px 14px 8px}
+header h1{margin:0;font-size:17px;letter-spacing:.04em}
+header .sub{color:var(--mut);font-size:12px}
+main{max-width:760px;margin:0 auto;padding:10px 12px}
+.datebar{display:flex;align-items:center;gap:8px;margin:4px 0 10px}
+.datebar button{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;font-size:18px;width:42px;height:38px}
+.datebar button:disabled{opacity:.35}
+.datebar .d{flex:1;text-align:center;font-weight:700;font-size:16px}
+.datebar .d small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:999px;padding:5px 12px;font-size:13px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#1b140e;font-weight:700}
+.chip .best{font-size:10px;color:var(--gold);margin-left:3px}
+.chip.on .best{color:#1b140e}
+.race{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 12px;overflow:hidden}
+.rh{display:flex;align-items:baseline;gap:8px;padding:10px 12px 6px}
+.rh .no{font-weight:800;color:var(--acc);font-size:18px;min-width:34px}
+.rh .nm{font-weight:700;flex:1}
+.rh .meta{color:var(--mut);font-size:12px}
+.res{padding:0 12px 6px;font-size:13px;color:var(--mut)}
+.res b{color:var(--tx)}
+table{width:100%;border-collapse:collapse}
+.mk td,.mk th{padding:5px 6px;border-top:1px solid var(--line);font-size:14px;text-align:left}
+.mk th{color:var(--mut);font-weight:400;font-size:11px}
+.mk td.m{font-size:18px;width:30px;text-align:center}
+.mk td.u{width:30px;text-align:center;font-weight:700}
+.mk td.p{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut);font-size:13px;width:54px}
+.mk tr.f1 td{background:rgba(232,116,59,.12)}
+.fin{display:inline-block;min-width:20px;padding:0 5px;border-radius:6px;background:var(--card2);color:var(--gold);font-size:12px;text-align:center;margin-left:4px}
+.m-◎{color:var(--hon)}.m-○{color:var(--tai)}.m-▲{color:var(--san)}.m-△{color:var(--del)}
+.bets{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:8px 12px 12px;border-top:1px solid var(--line)}
+.bet{background:var(--card2);border-radius:10px;padding:6px 8px;font-size:13px}
+.bet .k{color:var(--mut);font-size:11px;display:flex;justify-content:space-between}
+.bet .v{font-weight:700;font-variant-numeric:tabular-nums;word-break:break-all}
+.hit{color:var(--ok);font-weight:700}
+.miss{color:var(--ng)}
+.warn{padding:0 12px 8px;color:var(--gold);font-size:12px}
+details.more{padding:0 12px 10px;font-size:12px;color:var(--mut)}
+details.more summary{cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 12px}
+.card h2{font-size:15px;margin:0 0 6px}
+.note{color:var(--mut);font-size:12px}
+.st{overflow-x:auto}
+.st table th,.st table td{padding:5px 6px;border-top:1px solid var(--line);font-size:13px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.st table th:first-child,.st table td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+.st table th{color:var(--mut);font-weight:400;font-size:11px}
+.st td.top{color:var(--acc);font-weight:800}
+.st td small{color:var(--mut);font-weight:400}
+.seg{display:flex;gap:6px;margin:0 0 8px;flex-wrap:wrap}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#231a12;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:10px 0 12px;font-size:13px}
+nav button.on{color:var(--acc);font-weight:700}
+.empty{color:var(--mut);text-align:center;padding:30px 10px}
+.src{font-size:10px;border:1px solid var(--line);border-radius:6px;padding:0 5px;color:var(--mut);margin-left:4px}
+</style>
+</head>
+<body>
+<header><h1>ばんえいAI予想</h1><div class="sub" id="upd">読み込み中…</div></header>
+<main id="view"></main>
+<nav><button data-tab="pred" class="on">予想</button><button data-tab="stats">成績</button><button data-tab="about">説明</button></nav>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const pct = (v) => (v == null ? "—" : (v * 100).toFixed(1) + "%");
+const S = { idx: null, tab: "pred", date: null, ai: localStorage.getItem("bant_ai") || "", day: {}, statSet: "cum", statMetric: "jiku" };
+const MARKS = ["◎", "○", "▲", "△"];
+const SRC = { retro: "後付け", site: "当日", app: "アプリ" };
+const WD = "日月火水木金土";
+
+async function getJSON(p) { const r = await fetch(p + "?t=" + Date.now()); if (!r.ok) throw new Error(p); return r.json(); }
+async function init() {
+  try { S.idx = await getJSON("data/index.json"); } catch (e) { $("#view").innerHTML = '<div class="empty">データがまだありません</div>'; $("#upd").textContent = ""; return; }
+  const I = S.idx;
+  $("#upd").textContent = "更新 " + I.updated.replace("T", " ").slice(0, 16) + "（開催日は15分ごと）";
+  const ds = I.days.map((d) => d.date);
+  S.date = ds.includes(I.today) ? I.today : ds[ds.length - 1];
+  if (!I.ai_order.includes(S.ai)) S.ai = bestAI("jiku") || "itchi";
+  render();
+}
+function bestAI(m) {
+  const c = S.idx.summary.cum_live && Object.keys(S.idx.summary.cum_live).length ? S.idx.summary.cum_live : S.idx.summary.cum;
+  let best = null, bv = -1;
+  for (const a of S.idx.ai_order) { const v = c[a] && c[a][m] && c[a][m].rate; if (v != null && v > bv) { bv = v; best = a; } }
+  return best;
+}
+function render() { S.tab === "pred" ? renderPred() : S.tab === "stats" ? renderStats() : renderAbout(); }
+function dlabel(d) { const t = new Date(d + "T00:00:00+09:00"); return `${+d.slice(5, 7)}月${+d.slice(8, 10)}日（${WD[t.getDay()]}）`; }
+
+async function renderPred() {
+  const I = S.idx, ds = I.days.map((d) => d.date), i = ds.indexOf(S.date);
+  const di = I.days[i];
+  const best = bestAI("jiku");
+  let h = `<div class="datebar"><button id="prev" ${i <= 0 ? "disabled" : ""}>‹</button><div class="d">${dlabel(S.date)}<small>${di.done}/${di.n} レース確定${S.date === I.today ? "・今日" : ""}</small></div><button id="next" ${i >= ds.length - 1 ? "disabled" : ""}>›</button></div>`;
+  h += `<div class="chips">${I.ai_order.map((a) => `<button class="chip ${a === S.ai ? "on" : ""}" data-ai="${a}">${I.ai_names[a]}${a === best ? '<span class="best">★</span>' : ""}</button>`).join("")}</div>`;
+  $("#view").innerHTML = h + '<div id="races"><div class="empty">読み込み中…</div></div>';
+  $("#prev").onclick = () => { S.date = ds[i - 1]; renderPred(); };
+  $("#next").onclick = () => { S.date = ds[i + 1]; renderPred(); };
+  document.querySelectorAll(".chip").forEach((b) => (b.onclick = () => { S.ai = b.dataset.ai; localStorage.setItem("bant_ai", S.ai); renderPred(); }));
+  let D = S.day[S.date];
+  if (!D || S.date === I.today) { try { D = S.day[S.date] = await getJSON(`data/days/${S.date}.json`); } catch (e) { $("#races").innerHTML = '<div class="empty">読み込めませんでした</div>'; return; } }
+  $("#races").innerHTML = D.races.map(raceHtml).join("") || '<div class="empty">予想がありません</div>';
+}
+function raceHtml(r) {
+  const A = r.ais[S.ai];
+  const head = `<div class="rh"><span class="no">${r.race_no}R</span><span class="nm">${esc(r.race_name || "")}</span><span class="meta">${esc(r.class_label || "")}${r.moisture != null && r.moisture !== "" ? " 水分" + r.moisture + "%" : ""}<span class="src">${SRC[r.source] || ""}</span></span></div>`;
+  if (!A) return `<div class="race">${head}<div class="warn">このAIの予想はありません</div></div>`;
+  const nm = {}; (r.runners || []).forEach((x) => (nm[String(x.umaban)] = x));
+  const fin = {}; (r.result || []).forEach((u, k) => (fin[String(+u)] = k + 1));
+  const rows = A.p.map((x) => ({ u: String(+x[0]), p1: +x[1], p3: +x[1] + +x[2] + +x[3], m: x[4] || "" }));
+  const ord = (x) => (x.m ? MARKS.indexOf(x.m) * 10 - (x.m === "△" ? x.p3 : 0) : 100 - x.p3);
+  rows.sort((a, b) => ord(a) - ord(b));
+  const H = r.hits && r.hits[S.ai];
+  let res = "";
+  if (r.result) res = `<div class="res">結果 <b>${r.result.slice(0, 3).join(" → ")}</b>　${H ? markHits(H) : ""}</div>`;
+  const tb = `<table class="mk"><tr><th></th><th>馬</th><th>馬名・騎手</th><th style="text-align:right">1着</th><th style="text-align:right">3着内</th></tr>` +
+    rows.map((x) => { const n = nm[x.u] || {}; const f = fin[x.u];
+      return `<tr class="${f === 1 ? "f1" : ""}"><td class="m m-${x.m}">${x.m}</td><td class="u">${x.u}</td><td>${esc(n.horse_name || "")}${f ? `<span class="fin">${f}着</span>` : ""}<br><span class="note">${esc(n.jockey || "")}${n.body_weight ? "　" + n.body_weight + "kg" + (n.body_diff != null ? `(${n.body_diff > 0 ? "+" : ""}${n.body_diff})` : "") : ""}</span></td><td class="p">${pct(x.p1)}</td><td class="p">${pct(Math.min(1, x.p3))}</td></tr>`; }).join("") + "</table>";
+  const tk = A.tk || {};
+  const trio = [...new Set((tk.tan3 || []).map((c) => [...c].map(Number).sort((a, b) => a - b).join("-")))];
+  const by = (k) => (H ? (H[k] ? '<span class="hit">的中</span>' : '<span class="miss">—</span>') : "");
+  const pos = (j) => [...new Set((tk.tan3 || []).map((c) => c[j]))].join("・");
+  const bets = `<div class="bets">
+    <div class="bet"><div class="k">単勝 ${(tk.tan || []).length}点${by("tan")}</div><div class="v">${(tk.tan || []).join("・")}</div></div>
+    <div class="bet"><div class="k">馬単 ${(tk.umatan || []).length}点${by("umatan")}</div><div class="v">${(tk.umatan || []).map((c) => c.join("→")).join("　")}</div></div>
+    <div class="bet"><div class="k">3連複 ${trio.length}点${by("trio")}</div><div class="v">${trio.join("　")}</div></div>
+    <div class="bet"><div class="k">3連単 ${(tk.tan3 || []).length}点${by("tan3")}</div><div class="v">${pos(0)} → ${pos(1)} → ${pos(2)}</div></div></div>`;
+  const warn = (r.warns || []).length ? `<div class="warn">${r.warns.map(esc).join("／")}</div>` : "";
+  const more = (tk.tan3 || []).length ? `<details class="more"><summary>3連単の全組み合わせ</summary>${tk.tan3.map((c) => c.join("→")).join("　")}</details>` : "";
+  return `<div class="race">${head}${res}${tb}${warn}${bets}${more}</div>`;
+}
+function markHits(H) {
+  const it = [["◎", H.win1, "1着"], ["○", H.sec2, "2着内"], ["▲", H.thr3, "3着内"]];
+  return it.filter((x) => x[1] != null).map(([m, v, l]) => `<span class="${v ? "hit" : "miss"}">${m}${l}${v ? "○" : "×"}</span>`).join(" ") +
+    (H.tri3 != null ? ` <span class="${H.tri3 > 0 ? "hit" : "miss"}">△${Math.round(H.tri3 * 2)}/2</span>` : "");
+}
+
+function renderStats() {
+  const I = S.idx, Sm = I.summary;
+  const set = S.statSet === "cum_live" ? Sm.cum_live : Sm.cum;
+  const ms = I.metrics;
+  let h = `<div class="card"><h2>AI別の的中率</h2><div class="seg">
+    <button class="chip ${S.statSet === "cum" ? "on" : ""}" data-set="cum">全部（後付け含む）</button>
+    <button class="chip ${S.statSet === "cum_live" ? "on" : ""}" data-set="cum_live">当日に出した予想だけ</button></div>`;
+  if (!set || !Object.keys(set).length) h += '<div class="note">まだ結果の出たレースがありません</div>';
+  else {
+    const top = {}; ms.forEach((m) => { let b = -1; I.ai_order.forEach((a) => { const v = set[a] && set[a][m.key].rate; if (v != null && v > b) b = v; }); top[m.key] = b; });
+    h += `<div class="st"><table><tr><th>AI</th><th>レース</th>${ms.map((m) => `<th>${m.label}</th>`).join("")}</tr>` +
+      I.ai_order.filter((a) => set[a]).map((a) => `<tr><td>${I.ai_names[a]}</td><td>${set[a].n}</td>${ms.map((m) => { const v = set[a][m.key]; return `<td class="${v.rate != null && v.rate === top[m.key] ? "top" : ""}">${pct(v.rate)}</td>`; }).join("")}</tr>`).join("") + "</table></div>";
+    h += `<div class="note">◎＝1着、○＝2着以内、▲・△＝3着以内で的中。△は2頭の平均。買い目は「その組み合わせが当たったか」。オレンジはその項目で一番。開催日数が少ないうちは差が偶然のこともあります。</div>`;
+  }
+  h += "</div>";
+  const m = S.statMetric;
+  const days = Sm.days.slice().reverse();
+  h += `<div class="card"><h2>日ごとの的中率</h2><div class="seg">${ms.map((x) => `<button class="chip ${x.key === m ? "on" : ""}" data-m="${x.key}">${x.label}</button>`).join("")}</div>
+    <div class="st"><table><tr><th>日付</th>${I.ai_order.map((a) => `<th>${I.ai_names[a]}</th>`).join("")}</tr>` +
+    days.map((d) => { const s = Sm.by_day[d]; return `<tr><td>${d.slice(5)}</td>${I.ai_order.map((a) => { const v = s[a] && s[a][m]; return `<td>${v && v.rate != null ? `${Math.round(v.hit * 10) / 10}<small>/${v.n}</small>` : "—"}</td>`; }).join("")}</tr>`; }).join("") + "</table></div></div>";
+  const H = I.models || [];
+  h += `<div class="card"><h2>モデルの入れ替え記録</h2>` + (H.length ? `<div class="st"><table><tr><th>日時</th><th>結果</th><th>評価（検証期間）</th></tr>` +
+    H.slice().reverse().map((x) => `<tr><td>${esc(x.at)}</td><td>${esc(x.decision)}</td><td style="text-align:left;white-space:normal">${esc(x.note || "")}</td></tr>`).join("") + "</table></div>" : '<div class="note">まだありません（毎週の再学習で記録されます）</div>') + "</div>";
+  $("#view").innerHTML = h;
+  document.querySelectorAll("[data-set]").forEach((b) => (b.onclick = () => { S.statSet = b.dataset.set; renderStats(); }));
+  document.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { S.statMetric = b.dataset.m; renderStats(); }));
+}
+function renderAbout() {
+  $("#view").innerHTML = `<div class="card"><h2>このサイトについて</h2>
+  <p>ばんえい競馬（帯広）の各レースを、8つのAIで予想しています。予想の計算は、スマホのアプリと同じ手順です。</p>
+  <ul>
+  <li><b>アルファ〜ゼータ</b>：学び方が違う6体のAI</li>
+  <li><b>イプシロン</b>：他のAIの確率をまとめたもの</li>
+  <li><b>エータ</b>：これまでの当たり外れの流れから、どのAIをどれだけ信じるかを決めるAI</li>
+  <li><b>一致</b>：5体の印を点数にして、合計の多い順に印を打ったもの</li>
+  </ul>
+  <p>印の意味：◎＝1着、○＝2着以内、▲＝3着以内、△＝3着以内（2頭）。</p>
+  <p>買い目：単勝 ◎○／馬単 ◎⇄○／3連単 1着◎○ × 2着◎○▲ × 3着○▲△△（3連複は同じ組を着順なしで）。</p>
+  <p>評価は的中率だけで行い、オッズ・人気は予想にも評価にも使っていません。</p>
+  <p>更新：開催日は15分ごとに、最新の出馬表（馬体重・馬場水分）で予想し直します。結果が出たレースの予想は、それ以降は書き換えません。</p>
+  <p>モデルは毎週学習し直します。新しいモデルは、直近の検証期間の的中率が今のモデルを下回らないときだけ採用します。</p>
+  <p class="note">「後付け」は、その日より前のデータだけで学習したモデルで、あとから計算した予想です。「当日」は、レース前に公開した予想です。</p>
+  <p class="note">予想は参考情報です。馬券の購入は自己責任でお願いします。</p></div>`;
+}
+document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab; document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b)); render(); }));
+init();
+setInterval(() => { if (S.tab === "pred" && S.idx && S.date === S.idx.today) { delete S.day[S.date]; getJSON("data/index.json").then((I) => { S.idx = I; renderPred(); }).catch(() => {}); } }, 5 * 60 * 1000);
+</script>
+</body>
+</html>
