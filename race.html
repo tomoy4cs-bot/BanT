@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>レース詳細｜ばんえいAI予想</title>
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23059669'/><text x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='800'>ば</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="in"><a class="back" id="back" href="./">‹</a><h1 id="ttl">レース詳細</h1><div class="upd" id="upd"></div></div></header>
+<main id="view"><div class="empty">読み込み中…</div></main>
+<nav class="tab"><a href="./"><span class="ic">🏇</span>予想</a><a href="./#stats"><span class="ic">📊</span>成績</a><a href="./#about"><span class="ic">ℹ️</span>説明</a></nav>
+<script src="assets/common.js"></script>
+<script>
+"use strict";
+const { esc, pct0 } = B;
+const d = B.qs("d"), no = +B.qs("r");
+$back();
+function $back() { document.getElementById("back").href = "./?d=" + encodeURIComponent(d || ""); }
+
+async function main() {
+  let D, I;
+  try { [D, I] = await Promise.all([B.get(`data/days/${d}.json`), B.get("data/index.json")]); } catch (e) { document.getElementById("view").innerHTML = '<div class="empty">データを読み込めませんでした</div>'; return; }
+  const r = D.races.find((x) => x.race_no === no);
+  if (!r) { document.getElementById("view").innerHTML = '<div class="empty">レースが見つかりません</div>'; return; }
+  document.getElementById("ttl").textContent = `${no}R ${r.race_name || ""}`;
+  document.title = `${B.dlabel(d)} ${no}R ${r.race_name || ""}｜ばんえいAI予想`;
+  document.getElementById("upd").innerHTML = r.made ? `予想 ${esc(String(r.made).replace("T", " ").slice(5, 16))}` : esc(B.SRC[r.source] || "");
+  const V = B.view(r);
+  const pick3day = D.races.find((x) => x.rec && x.rec.pick3);
+  let h = "";
+
+  // 1. レース概要
+  h += `<section class="card rhead"><h2><span class="no">${no}R</span>${esc(r.race_name || "")}</h2>
+    <div class="meta"><span>${B.dlabel(d)}</span><span>帯広 直線200m</span>${r.class_label ? `<span>${esc(r.class_label)}</span>` : ""}<span>馬場水分 ${r.moisture != null && r.moisture !== "" ? esc(r.moisture) + "%" : "未発表"}</span><span>${V.n}頭</span><span>${esc(B.SRC[r.source] || "")}</span></div>
+    ${B.oneword(r, V) ? `<div class="oneword"><b>AI</b><span>${B.oneword(r, V)}</span></div>` : ""}
+    ${B.verdict(r)}
+    ${r.result ? `<div class="res" style="margin-top:10px"><b>結果</b>${r.result.slice(0, 3).map((u, k) => `<span class="o"><i>${k + 1}着</i>${B.wk(u, V.n, (V.rows.find((x) => x.u === String(+u)) || {}).waku)}</span>`).join("")}${r.rec_hit ? B.hitBadge(r.rec_hit.tanAny) : ""}</div>` : ""}
+    ${(r.warns || []).length ? `<div class="note" style="margin-top:8px">⚠ ${r.warns.map(esc).join("／")}</div>` : ""}</section>`;
+
+  // 2. AIイチオシ
+  if (V.H) {
+    h += `<div class="sec">AIイチオシ <small>なぜこの馬が来そうか</small></div>`;
+    h += pickCard(V.H, V, "hon", "◎ 本命", "");
+    if (V.O) h += pickCard(V.O, V, "tai mini", "○ 対抗", "");
+    if (V.star && V.star !== V.O) h += pickCard(V.star, V, "star mini", "★ 注目", V.starWhy);
+  }
+
+  // 3. 買い目プラン
+  h += `<div class="sec">AI推奨の買い目 <small>なぜこの買い方か</small></div>` + plans(r, V, pick3day);
+
+  // 4. 全頭AI評価
+  h += `<div class="sec">全頭のAI評価 <small>タップで詳しく</small></div><section class="card plist">` + V.rows.map((x) => rowHtml(x, V)).join("") + `</section>`;
+  h += `<p class="note">確率と印は「一致」（5体のAIの印を点数にしてまとめた予想）のものです。評価バーは、各馬の1着の見込みを押し上げた度合いを軸ごとにまとめ、このレースで一番の馬を100にしています。オッズ・人気は使っていません。</p>`;
+  document.getElementById("view").innerHTML = h;
+  document.querySelectorAll(".plist .row>.l").forEach((el) => (el.onclick = () => el.parentElement.classList.toggle("open")));
+}
+
+function pickCard(x, V, cls, label, extra) {
+  return `<section class="card pick ${cls}">
+    <div class="lab"><span class="mk m-${label[0]}">${label[0]}</span>${label.slice(2)}${x.fin ? `<span class="badge ${x.fin <= ({ "◎": 1, "○": 2 }[label[0]] || 3) ? "hit" : "miss"}">${x.fin}着</span>` : ""}</div>
+    <div class="who">${B.wk(x.u, V.n, x.waku, true)}<div class="n"><b>${esc(x.name)}</b><small>${esc(x.jockey)}${x.bw ? `　馬体重 ${x.bw}kg${x.bd != null ? `（${x.bd > 0 ? "+" : ""}${x.bd}）` : ""}` : ""}</small></div></div>
+    ${B.tags(x, extra)}
+    <div class="stat"><div><b>${pct0(x.p1)}</b>1着の見込み</div><div><b>${pct0(x.p3)}</b>3着以内</div><div><b>${x.nH}/5</b>◎を付けたAI</div></div>
+    ${B.summary(x, V, cls.split(" ")[0])}
+    ${B.bars(x)}
+  </section>`;
+}
+
+function plans(r, V, pick3day) {
+  const R = r.rec, it = r.ais.itchi; if (!R || !it) return '<div class="note">このレースの買い目はありません</div>';
+  const nm = (u) => esc((V.rows.find((x) => x.u === String(u)) || {}).name || "");
+  const h1 = r.rec_hit;
+  // 堅実プラン：単勝
+  let s = `<div class="plan ${R.buy ? "" : "off"}"><div class="t"><span class="k">堅実プラン</span>単勝${R.buy ? "（厚く）" : ""}<span style="flex:1"></span>${R.buy ? '<span class="badge buy">買い推奨</span>' : '<span class="badge skip">見送り推奨</span>'}${h1 ? B.hitBadge(h1.tanAny) : ""}</div>
+    <div class="tk">${B.wk(R.H, V.n)} ${nm(R.H)}${R.rev ? `　＋ ${B.wk(R.rev, V.n)} ${nm(R.rev)}` : ""}</div>
+    <div class="why">${R.buy
+      ? `<b>なぜおすすめ？</b> 本命の3着以内の見込みが${pct0(R.p3)}と高く、5体中${R.nH}体が◎。過去2年、この条件の◎は<b>約2回に1回勝っています</b>（1着 約47%）。${R.rev ? `さらに${R.rev}番は「逆転あり」（一致2番手で◎が2体以上）なので単勝を押さえます。` : ""}`
+      : `<b>なぜ見送り？</b> 本命の3着以内の見込みが${pct0(R.p3)}で、基準の75%に届きません。この自信度の◎の1着は過去 約21〜30%で、確実に取りにいく買い方には向きません。`}</div></div>`;
+  // 高配当狙いプラン：3連単
+  const t3 = it.tk.tan3 || []; const pos = (j) => [...new Set(t3.map((c) => c[j]))].join("・");
+  const on = R.pick3;
+  s += `<div class="plan big ${on ? "" : "off"}"><div class="t"><span class="k">高配当</span>3連単<span style="flex:1"></span>${on ? '<span class="badge pick">今日の1レース</span>' : '<span class="badge skip">見送り推奨</span>'}${h1 && "tan3" in h1 ? B.hitBadge(h1.tan3) : ""}</div>
+    <div class="tk">${esc(pos(0))} → ${esc(pos(1))} → ${esc(pos(2))} <small>${t3.length}点</small></div>
+    <div class="why">${on
+      ? `<b>なぜこのレース？</b> 今日の買い推奨レースの中で、この11点のどれかが当たる見込みの合計が一番高いレースです。3連単は<b>1日1レースだけ</b>。過去、この選び方で4〜5日に1回の的中でした。`
+      : pick3day ? `<b>なぜ見送り？</b> 3連単は1日1レースに絞ります。今日の3連単は<a href="race.html?d=${d}&r=${pick3day.race_no}" style="color:var(--blue);font-weight:700">${pick3day.race_no}R</a>です。` : `<b>なぜ見送り？</b> 今日は買い推奨のレースがないため、3連単も見送ります。`}</div>
+    <details class="all"><summary>11点の組み合わせ</summary>${t3.map((c) => c.join("→")).join("　")}</details></div>`;
+  return s;
+}
+
+function rowHtml(x, V) {
+  return `<div class="row"><div class="l"><span class="mk m-${x.mark}">${x.mark}</span>${B.wk(x.u, V.n, x.waku)}<div class="n"><b>${esc(x.name)}</b>${x.fin ? `<span class="fin">${x.fin}着</span>` : ""}<small>${esc(x.jockey)}${x.why && x.why.tags.length ? "　" + x.why.tags.map(esc).join("・") : ""}</small></div><div class="s"><b>${pct0(x.p3)}</b>3着以内</div></div>
+    <div class="x">${B.tags(x)}<div class="aimk">AIの印：${B.BASE5.map((k, i) => `<span>${B.AI_SHORT[k]} <b class="m-${x.ms[i]}">${x.ms[i] || "・"}</b></span>`).join("")}</div>${B.summary(x, V, "row")}${B.bars(x)}</div></div>`;
+}
+main();
+</script>
+</body>
+</html>
