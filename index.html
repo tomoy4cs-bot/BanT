@@ -71,36 +71,75 @@ function raceCard(r, V) {
 }
 
 /* ================= 成績 ================= */
+const yen = (v) => (v == null ? "—" : Math.round(v).toLocaleString("ja-JP") + "円");
+const roiCls = (r) => (r == null ? "" : r >= 1 ? "up" : "dn");
+const roiTx = (r) => (r == null ? "—" : Math.round(r * 100) + "%");
+const pl = (st, rt) => { const v = rt - st; return `<span class="${v >= 0 ? "up" : "dn"}">${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v)).toLocaleString("ja-JP")}円</span>`; };
+function setSeg() {
+  return `<div class="seg"><button class="chip ${S.statSet === "cum" ? "on" : ""}" data-set="cum">全部（後付け含む）</button><button class="chip ${S.statSet === "cum_live" ? "on" : ""}" data-set="cum_live">当日に出した予想だけ</button></div>`;
+}
 function stratHtml() {
   const St = S.idx.strategy; if (!St) return "";
-  const live = St.cum_live && St.cum_live.races ? St.cum_live : null;
-  const one = (x, label) => !x || !x.races ? "" : `<div class="note" style="margin-top:6px">${label}：${x.races}レース中 買い推奨 ${x.buy}（${pct0(x.buy / x.races)}）</div><div class="kpis">
-      <div class="kpi"><b>${x.buy ? pct0(x.tanH / x.buy) : "—"}</b><small>単勝◎の的中<br>${x.tanH}/${x.buy}</small></div>
-      <div class="kpi"><b>${x.buy ? pct0(x.H3 / x.buy) : "—"}</b><small>◎が3着以内<br>${x.H3}/${x.buy}</small></div>
-      <div class="kpi"><b>${x.pick3 ? pct0(x.pick3_hit / x.pick3) : "—"}</b><small>1日1レースの3連単<br>${x.pick3_hit}/${x.pick3}日</small></div></div>
-      <div class="note">逆転ありの単勝も含めた的中 ${x.tanAny}/${x.buy}。見送り推奨のレースで本命が1着だったのは ${x.skipH1}/${x.skip}（${x.skip ? pct0(x.skipH1 / x.skip) : "—"}）</div>`;
-  return `<section class="card"><h2>買い推奨の成績</h2>${one(St.cum, "全部（後付け含む）")}${live ? one(live, "当日に出した予想だけ") : ""}<p class="note" style="margin:8px 0 0">${esc(St.rule)}。日数が少ないうちは数字が大きく揺れます。</p></section>`;
+  const x = S.statSet === "cum_live" ? St.cum_live : St.cum;
+  let h = `<section class="card hero"><h2>🎯 買い推奨の成績</h2>${setSeg()}`;
+  if (!x || !x.races) return h + '<p class="note">まだ結果の出たレースがありません</p></section>';
+  const R = x.roi || {}, t = R.tan || {}, p = R.pick3 || {};
+  h += `<div class="big2">
+    <div class="bk"><div class="lb">単勝（買い推奨）</div>
+      <div class="vv"><div><b>${x.buy ? pct0(x.tanAny / x.buy) : "—"}</b><small>的中率</small></div><div><b class="${roiCls(t.rate)}">${roiTx(t.rate)}</b><small>回収率</small></div></div>
+      <div class="ft">${x.tanAny}/${x.buy}レース的中・${yen(t.stake)} → ${yen(t.ret)}${t.stake ? "（" + pl(t.stake, t.ret) + "）" : ""}</div></div>
+    <div class="bk"><div class="lb">3連単（1日1レース・11点）</div>
+      <div class="vv"><div><b>${x.pick3 ? pct0(x.pick3_hit / x.pick3) : "—"}</b><small>的中率</small></div><div><b class="${roiCls(p.rate)}">${roiTx(p.rate)}</b><small>回収率</small></div></div>
+      <div class="ft">${x.pick3_hit}/${x.pick3}日的中・${yen(p.stake)} → ${yen(p.ret)}${p.stake ? "（" + pl(p.stake, p.ret) + "）" : ""}</div></div></div>`;
+  h += `<div class="kpis">
+    <div class="kpi"><b>${x.buy ? pct0(x.H3 / x.buy) : "—"}</b><small>買い推奨の本命が<br>3着以内 ${x.H3}/${x.buy}</small></div>
+    <div class="kpi"><b>${x.races ? pct0(x.buy / x.races) : "—"}</b><small>買い推奨になった<br>レース ${x.buy}/${x.races}</small></div>
+    <div class="kpi"><b>${x.skip ? pct0(x.skipH1 / x.skip) : "—"}</b><small>見送りで本命が<br>1着 ${x.skipH1}/${x.skip}</small></div></div>`;
+  const Ht = R.Htan || {}, Hf = R.Hfuku || {};
+  h += `<p class="note" style="margin:0">参考：全レースで本命の単勝・複勝を100円ずつ買うと、単勝 <b class="${roiCls(Ht.rate)}">${roiTx(Ht.rate)}</b>・複勝 <b class="${roiCls(Hf.rate)}">${roiTx(Hf.rate)}</b>（${Ht.n || 0}レース）。<br>回収率はすべて1点100円で計算。「逆転あり」の馬の単勝も含みます。</p></section>`;
+  return h;
+}
+function dayHtml() {
+  const St = S.idx.strategy; if (!St || !St.by_day) return "";
+  const ds = Object.keys(St.by_day).filter((d) => St.by_day[d].races).sort().reverse();
+  if (!ds.length) return "";
+  let tot = 0;
+  const run = {}; ds.slice().reverse().forEach((d) => { const R = St.by_day[d].roi || {}; tot += ((R.tan || {}).ret || 0) - ((R.tan || {}).stake || 0) + ((R.pick3 || {}).ret || 0) - ((R.pick3 || {}).stake || 0); run[d] = tot; });
+  let h = `<section class="card"><h2>📅 日ごとの成績</h2><div class="st"><table class="dt"><tr><th>日付</th><th>推奨</th><th>単勝</th><th>3連単</th><th>この日</th><th>累計</th></tr>`;
+  h += ds.map((d) => { const v = St.by_day[d], R = v.roi || {}, t = R.tan || {}, p = R.pick3 || {}, st = (t.stake || 0) + (p.stake || 0), rt = (t.ret || 0) + (p.ret || 0);
+    return `<tr><td><a href="?d=${d}#pred">${B.dlabel(d).replace(/^\d+年/, "")}</a></td><td>${v.buy}<small>/${v.races}</small></td><td>${v.buy ? `${v.tanAny}<small>/${v.buy}</small>` : "—"}</td><td>${v.pick3 ? (v.pick3_hit ? '<span class="up">◎的中</span>' : "×") : "—"}</td><td>${st ? pl(st, rt) : "—"}</td><td>${pl(0, run[d])}</td></tr>`; }).join("");
+  return h + `</table></div><p class="note">「この日」「累計」は、買い推奨の単勝と3連単を1点100円で買ったときの収支です。</p></section>`;
 }
 function renderStats() {
   const I = S.idx, Sm = I.summary, set = S.statSet === "cum_live" ? Sm.cum_live : Sm.cum, ms = I.metrics;
-  let h = stratHtml();
-  h += `<section class="card"><h2>AI別の的中率</h2><div class="seg"><button class="chip ${S.statSet === "cum" ? "on" : ""}" data-set="cum">全部（後付け含む）</button><button class="chip ${S.statSet === "cum_live" ? "on" : ""}" data-set="cum_live">当日に出した予想だけ</button></div>`;
+  S.statView = S.statView || "hit";
+  let h = stratHtml() + dayHtml();
+  h += `<section class="card"><h2>🤖 AI別の成績</h2><div class="seg"><button class="chip ${S.statView === "hit" ? "on" : ""}" data-v="hit">的中率</button><button class="chip ${S.statView === "roi" ? "on" : ""}" data-v="roi">回収率</button><span class="note" style="align-self:center">${S.statSet === "cum_live" ? "当日に出した予想だけ" : "全部（後付け含む）"}</span></div>`;
   if (!set || !Object.keys(set).length) h += '<p class="note">まだ結果の出たレースがありません</p>';
-  else {
+  else if (S.statView === "hit") {
     const top = {}; ms.forEach((m) => { let b = -1; I.ai_order.forEach((a) => { const v = set[a] && set[a][m.key].rate; if (v != null && v > b) b = v; }); top[m.key] = b; });
     h += `<div class="st"><table><tr><th>AI</th><th>レース</th>${ms.map((m) => `<th>${m.label}</th>`).join("")}</tr>` +
       I.ai_order.filter((a) => set[a]).map((a) => `<tr><td>${I.ai_names[a]}</td><td>${set[a].n}</td>${ms.map((m) => { const v = set[a][m.key]; return `<td class="${v.rate != null && v.rate === top[m.key] ? "top" : ""}">${pct1(v.rate)}</td>`; }).join("")}</tr>`).join("") + "</table></div>";
-    h += `<p class="note">◎＝1着、○＝2着以内、▲・△＝3着以内で的中。△は2頭の平均。緑はその項目で一番。開催日数が少ないうちは差が偶然のこともあります。</p>`;
+    h += `<p class="note">◎＝1着、○＝2着以内、▲・△＝3着以内で的中。△は2頭の平均。緑はその項目で一番。</p>`;
+  } else {
+    const ks = [["tan", "単勝 ◎○", 2], ["umatan", "馬単 ◎⇄○", 2], ["trio", "3連複", 0], ["tan3", "3連単", 11]];
+    const top = {}; ks.forEach(([k]) => { let b = -1; I.ai_order.forEach((a) => { const v = set[a] && set[a].roi && set[a].roi[k].rate; if (v != null && v > b) b = v; }); top[k] = b; });
+    h += `<div class="st"><table><tr><th>AI</th><th>レース</th>${ks.map(([, l]) => `<th>${l}</th>`).join("")}</tr>` +
+      I.ai_order.filter((a) => set[a] && set[a].roi).map((a) => `<tr><td>${I.ai_names[a]}</td><td>${set[a].roi.tan.n}</td>${ks.map(([k]) => { const v = set[a].roi[k]; return `<td class="${v.rate != null && v.rate === top[k] ? "top" : ""}"><span class="${roiCls(v.rate)}">${roiTx(v.rate)}</span></td>`; }).join("")}</tr>`).join("") + "</table></div>";
+    h += `<p class="note">各AIの決まった買い目（単勝2点・馬単2点・3連単11点・3連複はその組み合わせ）を1点100円で買ったときの回収率。100%以上が緑。</p>`;
   }
-  h += "</section>";
+  h += `<p class="note" style="margin:6px 0 0">予想とモデルの入れ替えは的中率だけで決めていて、オッズ・人気・回収率は使っていません。回収率は結果の確認用です。日数が少ないうちは大きく揺れます。</p></section>`;
   const m = S.statMetric, days = Sm.days.slice().reverse();
-  h += `<section class="card"><h2>日ごとの的中数</h2><div class="seg">${ms.map((x) => `<button class="chip ${x.key === m ? "on" : ""}" data-m="${x.key}">${x.label}</button>`).join("")}</div><div class="st"><table><tr><th>日付</th>${I.ai_order.map((a) => `<th>${I.ai_names[a]}</th>`).join("")}</tr>` +
-    days.map((d) => { const s = Sm.by_day[d]; return `<tr><td>${d.slice(5)}</td>${I.ai_order.map((a) => { const v = s[a] && s[a][m]; return `<td>${v && v.rate != null ? `${Math.round(v.hit * 10) / 10}<small>/${v.n}</small>` : "—"}</td>`; }).join("")}</tr>`; }).join("") + "</table></div></section>";
+  h += `<details class="card fold"><summary>日ごとのAI的中数</summary><div class="seg" style="margin-top:10px">${ms.map((x) => `<button class="chip ${x.key === m ? "on" : ""}" data-m="${x.key}">${x.label}</button>`).join("")}</div><div class="st"><table><tr><th>日付</th>${I.ai_order.map((a) => `<th>${I.ai_names[a]}</th>`).join("")}</tr>` +
+    days.map((d) => { const s = Sm.by_day[d]; return `<tr><td>${d.slice(5)}</td>${I.ai_order.map((a) => { const v = s[a] && s[a][m]; return `<td>${v && v.rate != null ? `${Math.round(v.hit * 10) / 10}<small>/${v.n}</small>` : "—"}</td>`; }).join("")}</tr>`; }).join("") + "</table></div></details>";
   const H = I.models || [];
-  h += `<section class="card"><h2>モデルの入れ替え記録</h2>` + (H.length ? `<div class="st"><table><tr><th>日時</th><th>結果</th><th>評価（検証期間）</th></tr>` +
-    H.slice().reverse().map((x) => `<tr><td>${esc(x.at)}</td><td>${esc(x.decision)}</td><td style="text-align:left;white-space:normal">${esc(x.note || "")}</td></tr>`).join("") + "</table></div>" : '<p class="note">まだありません（毎週の再学習で記録されます）</p>') + "</section>";
+  h += `<details class="card fold"><summary>モデルの入れ替え記録</summary>` + (H.length ? `<div class="st" style="margin-top:10px"><table><tr><th>日時</th><th>結果</th><th>評価（検証期間）</th></tr>` +
+    H.slice().reverse().map((x) => `<tr><td>${esc(x.at)}</td><td>${esc(x.decision)}</td><td style="text-align:left;white-space:normal">${esc(x.note || "")}</td></tr>`).join("") + "</table></div>" : '<p class="note">まだありません（毎週の再学習で記録されます）</p>') + "</details>";
+  const op = [...document.querySelectorAll("details.fold")].map((x) => x.open);
   $("#view").innerHTML = h;
+  document.querySelectorAll("details.fold").forEach((x, i) => (x.open = !!op[i]));
   document.querySelectorAll("[data-set]").forEach((b) => (b.onclick = () => { S.statSet = b.dataset.set; renderStats(); }));
+  document.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => { S.statView = b.dataset.v; renderStats(); }));
   document.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { S.statMetric = b.dataset.m; renderStats(); }));
 }
 
@@ -123,7 +162,7 @@ function renderAbout() {
   <section class="card"><h2>このサイトについて</h2>
   <p>ばんえい競馬（帯広）の各レースを、学び方が違う6体のAIと、それをまとめた「イプシロン」「エータ」「一致」で予想しています。印と確率は「一致」（5体の印を点数にしてまとめたもの）を使っています。</p>
   <p>開催日は15分ごとに、最新の出馬表（馬体重・馬場水分）で予想し直します。結果が出たレースの予想は、その後は書き換えません。モデルは毎週学習し直します。</p>
-  <p>評価は的中率だけで行い、オッズ・人気は予想にも評価にも使っていません。</p>
+  <p>予想とモデルの評価は的中率だけで行い、オッズ・人気は使っていません。成績タブの回収率は、結果を確かめるための参考です。</p>
   <p class="note">予想は参考情報です。馬券の購入は自己責任でお願いします。</p></section>`;
 }
 init();

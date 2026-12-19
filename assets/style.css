@@ -169,3 +169,18 @@ nav.tab .on{color:var(--main)}
 .mt .st .sep{border-left:1px solid var(--line)}
 .mt .st tr.dim td{background:#FCFDFE}
 .mt .st tr.dim td.h .nm{font-weight:400;color:var(--sub)}
+/* 成績 */
+.up{color:var(--main);font-weight:800}
+.dn{color:#DC2626;font-weight:700}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 8px}
+.big2 .bk{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.big2 .lb{font-size:12px;font-weight:800;color:var(--sub)}
+.big2 .vv{display:flex;gap:10px;margin:4px 0 2px}
+.big2 .vv div{flex:1}
+.big2 .vv b{display:block;font-size:26px;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums}
+.big2 .vv small{font-size:11px;color:var(--mut)}
+.big2 .ft{font-size:11px;color:var(--mut);line-height:1.45}
+@media (max-width:420px){.big2{grid-template-columns:1fr}}
+.st table.dt td a{color:var(--blue);font-weight:700}
+details.fold{padding:12px 16px}
+details.fold summary{font-weight:800;font-size:14px;cursor:pointer;color:var(--sub)}
