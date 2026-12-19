@@ -184,3 +184,5 @@ nav.tab .on{color:var(--main)}
 .st table.dt td a{color:var(--blue);font-weight:700}
 details.fold{padding:12px 16px}
 details.fold summary{font-weight:800;font-size:14px;cursor:pointer;color:var(--sub)}
+.st table.dt th,.st table.dt td{padding:7px 3px;font-size:12.5px}
+.st table.dt td small{margin-left:1px;font-size:10.5px}

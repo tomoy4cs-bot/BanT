@@ -72,7 +72,7 @@ function raceCard(r, V) {
 
 /* ================= 成績 ================= */
 const yen = (v) => (v == null ? "—" : Math.round(v).toLocaleString("ja-JP") + "円");
-const roiCls = (r) => (r == null ? "" : r >= 1 ? "up" : "dn");
+const roiCls = (r) => (r != null && r >= 1 ? "up" : "");
 const roiTx = (r) => (r == null ? "—" : Math.round(r * 100) + "%");
 const pl = (st, rt) => { const v = rt - st; return `<span class="${v >= 0 ? "up" : "dn"}">${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v)).toLocaleString("ja-JP")}円</span>`; };
 function setSeg() {
@@ -107,7 +107,7 @@ function dayHtml() {
   const run = {}; ds.slice().reverse().forEach((d) => { const R = St.by_day[d].roi || {}; tot += ((R.tan || {}).ret || 0) - ((R.tan || {}).stake || 0) + ((R.pick3 || {}).ret || 0) - ((R.pick3 || {}).stake || 0); run[d] = tot; });
   let h = `<section class="card"><h2>📅 日ごとの成績</h2><div class="st"><table class="dt"><tr><th>日付</th><th>推奨</th><th>単勝</th><th>3連単</th><th>この日</th><th>累計</th></tr>`;
   h += ds.map((d) => { const v = St.by_day[d], R = v.roi || {}, t = R.tan || {}, p = R.pick3 || {}, st = (t.stake || 0) + (p.stake || 0), rt = (t.ret || 0) + (p.ret || 0);
-    return `<tr><td><a href="?d=${d}#pred">${B.dlabel(d).replace(/^\d+年/, "")}</a></td><td>${v.buy}<small>/${v.races}</small></td><td>${v.buy ? `${v.tanAny}<small>/${v.buy}</small>` : "—"}</td><td>${v.pick3 ? (v.pick3_hit ? '<span class="up">◎的中</span>' : "×") : "—"}</td><td>${st ? pl(st, rt) : "—"}</td><td>${pl(0, run[d])}</td></tr>`; }).join("");
+    return `<tr><td><a href="?d=${d}#pred">${+d.slice(5, 7)}/${+d.slice(8, 10)}<small>${B.WD[new Date(d + "T00:00:00+09:00").getDay()]}</small></a></td><td>${v.buy}<small>/${v.races}</small></td><td>${v.buy ? `${v.tanAny}<small>/${v.buy}</small>` : "—"}</td><td>${v.pick3 ? (v.pick3_hit ? '<span class="up">的中</span>' : "×") : "—"}</td><td>${st ? pl(st, rt) : "—"}</td><td>${pl(0, run[d])}</td></tr>`; }).join("");
   return h + `</table></div><p class="note">「この日」「累計」は、買い推奨の単勝と3連単を1点100円で買ったときの収支です。</p></section>`;
 }
 function renderStats() {
