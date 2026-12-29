@@ -94,7 +94,7 @@ function plans(r, V, pick3day) {
 
 /* AIごとの印：行＝馬（一致の印の順）、列＝各AI。右端に◎の数・印の数・点 */
 function markTable(r, V) {
-  const cols = [["alpha", "アルファ"], ["beta", "ベータ"], ["gamma", "ガンマ"], ["delta", "デルタ"], ["zeta", "ゼータ"], ["epsilon", "イプシロン"], ["eta", "エータ"]].filter(([k]) => r.ais[k]);
+  const cols = [["alpha", "アルファ"], ["beta", "ベータ"], ["gamma", "ガンマ"], ["delta", "デルタ"], ["zeta", "ゼータ"], ["epsilon", "イプシロン"], ["eta", "エータ"], ["omega", "オメガ込み"]].filter(([k]) => r.ais[k]);
   const W = { "◎": 3, "○": 2, "▲": 1, "△": 0.5 };
   const mOf = (k, u) => { const q = r.ais[k].p.find((y) => String(+y[0]) === u); return q ? q[4] || "" : ""; };
   const body = V.rows.map((x) => {
@@ -107,7 +107,7 @@ function markTable(r, V) {
       `<td class="sep num">${nH || ""}</td><td class="num">${pts ? (pts % 1 ? pts.toFixed(1) : pts) : ""}</td></tr>`;
   }).join("");
   return `<section class="card mt"><div class="st"><table><thead><tr><th>馬（左＝一致の印）</th>${cols.map(([k, l]) => `<th class="c${k === "epsilon" ? " sep" : ""}" title="${l}">${l[0]}</th>`).join("")}<th class="sep">◎数</th><th>点</th></tr></thead><tbody>${body}</tbody></table></div>
-    <p class="note" style="margin:8px 0 0">ア＝アルファ　ベ＝ベータ　ガ＝ガンマ　デ＝デルタ　ゼ＝ゼータ（5体）｜イ＝イプシロン　エ＝エータ（5体をまとめたもの）。「◎数」と「点」（◎3・○2・▲1・△0.5）は5体だけで数え、点の多い順が「一致」の印です。</p></section>`;
+    <p class="note" style="margin:8px 0 0">ア＝アルファ　ベ＝ベータ　ガ＝ガンマ　デ＝デルタ　ゼ＝ゼータ（5体）｜イ＝イプシロン　エ＝エータ（5体をまとめたもの）｜オ＝オメガ込み（お試し：6体に、着順・着差だけで強さを測るオメガを足した印。成績を貯めて採用を判断します。一致・買い推奨には使っていません）。「◎数」と「点」（◎3・○2・▲1・△0.5）は5体だけで数え、点の多い順が「一致」の印です。</p></section>`;
 }
 
 function rowHtml(x, V) {
