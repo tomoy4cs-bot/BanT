@@ -34,7 +34,7 @@ async function main() {
 
   // 1. レース概要
   h += `<section class="card rhead"><h2><span class="no">${no}R</span>${esc(r.race_name || "")}</h2>
-    <div class="meta"><span>${B.dlabel(d)}</span><span>帯広 直線200m</span>${r.class_label ? `<span>${esc(r.class_label)}</span>` : ""}<span>馬場水分 ${r.moisture != null && r.moisture !== "" ? esc(r.moisture) + "%" : "未発表"}</span><span>${V.n}頭</span><span>${esc(B.SRC[r.source] || "")}</span></div>
+    <div class="meta"><span>${B.dlabel(d)}</span><span>帯広 直線200m</span>${B.tm(d, r)}${r.class_label ? `<span>${esc(r.class_label)}</span>` : ""}<span>馬場水分 ${r.moisture != null && r.moisture !== "" ? esc(r.moisture) + "%" : "未発表"}</span><span>${V.n}頭</span><span>${esc(B.SRC[r.source] || "")}</span></div>
     ${B.oneword(r, V) ? `<div class="oneword"><b>AI</b><span>${B.oneword(r, V)}</span></div>` : ""}
     ${B.verdict(r)}
     ${r.result ? `<div class="res" style="margin-top:10px"><b>結果</b>${r.result.slice(0, 3).map((u, k) => `<span class="o"><i>${k + 1}着</i>${B.wk(u, V.n, (V.rows.find((x) => x.u === String(+u)) || {}).waku)}</span>`).join("")}${r.rec_hit ? B.hitBadge(r.rec_hit.tanAny) : ""}</div>` : ""}
@@ -55,7 +55,7 @@ async function main() {
   h += `<div class="sec">AIごとの印 <small>どの馬に、どのAIが印を付けたか</small></div>` + markTable(r, V);
   h += `<div class="sec">全頭のAI評価 <small>タップで詳しく</small></div><section class="card plist">` + V.rows.map((x) => rowHtml(x, V)).join("") + `</section>`;
   h += `<p class="note">確率と印は「一致」（5体のAIの印を点数にしてまとめた予想）のものです。評価バーは、各馬の1着の見込みを押し上げた度合いを軸ごとにまとめ、このレースで一番の馬を100にしています。オッズ・人気は使っていません。</p>`;
-  document.getElementById("view").innerHTML = h;
+  document.getElementById("view").innerHTML = h; B.startTick();
   document.querySelectorAll(".plist .row>.l").forEach((el) => (el.onclick = () => el.parentElement.classList.toggle("open")));
 }
 

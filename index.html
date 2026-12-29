@@ -49,23 +49,28 @@ async function renderPred() {
   let h = `<section class="card hero"><h2>🎯 ${S.date === I.today ? "今日" : "この日"}の買い推奨 <span class="badge buy">${buy.length}レース</span></h2>`;
   if (buy.length) {
     h += buy.map(({ r, V }) => { const x = V.H; const res = r.rec_hit ? B.hitBadge(r.rec_hit.tanAny) : "";
-      return `<a class="pickrow" href="race.html?d=${S.date}&r=${r.race_no}"><span class="r">${r.race_no}R</span>${B.wk(x.u, V.n, x.waku)}<span class="n"><b>単勝 ${esc(x.name)}</b>${B.tags(x)}</span><span class="p"><b>${pct0(x.p3)}</b>3着以内${res ? "<br>" + res : ""}</span></a>`; }).join("");
+      return `<a class="pickrow" href="race.html?d=${S.date}&r=${r.race_no}"><span class="r">${r.race_no}R</span>${B.wk(x.u, V.n, x.waku)}<span class="n"><b>単勝 ${esc(x.name)}</b>${B.tags(x)}${B.tm(S.date, r)}</span><span class="p"><b>${pct0(x.p3)}</b>3着以内${res ? "<br>" + res : ""}</span></a>`; }).join("");
     if (pick) h += `<a class="pickrow" href="race.html?d=${S.date}&r=${pick.r.race_no}"><span class="r">${pick.r.race_no}R</span><span class="badge pick">3連単</span><span class="n"><b>今日の1レース（11点）</b><span class="note">買い推奨のうち、当たる見込みの合計が一番高いレース</span></span><span class="p">${pick.r.rec_hit && "tan3" in pick.r.rec_hit ? B.hitBadge(pick.r.rec_hit.tan3) : "›"}</span></a>`;
     h += `<p class="note" style="margin:8px 0 0">本命の3着以内の見込みが75%以上のレースだけを「買い推奨」にしています。過去2年、この条件の本命は1着 約47%・3着以内 約80%。</p>`;
   } else h += `<p class="note">この日は買い推奨のレースがありません。全レース見送り推奨です（予想は下で見られます）。</p>`;
   h += `</section>`;
+  if (S.date === I.today) {
+    const nx = D.races.find((r) => r.post_time && !r.result && Date.now() < B.at(S.date, r.close_time || r.post_time));
+    if (nx) h += `<a class="nextbar" href="race.html?d=${S.date}&r=${nx.race_no}"><span class="lb">⏰ 次に締切 ${nx.race_no}R</span>${B.tm(S.date, nx)}${nx.rec && nx.rec.buy ? '<span class="badge buy">買い推奨</span>' : ""}</a>`;
+  }
   h += `<div class="filter"><button class="chip ${S.onlyBuy ? "" : "on"}" data-f="0">全レース ${Vs.length}</button><button class="chip ${S.onlyBuy ? "on" : ""}" data-f="1">買い推奨だけ ${buy.length}</button></div>`;
   const list = Vs.filter((x) => !S.onlyBuy || (x.r.rec && x.r.rec.buy));
   h += list.map(({ r, V }) => raceCard(r, V)).join("") || '<div class="empty">該当するレースがありません</div>';
   $("#day").innerHTML = h;
   document.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { S.onlyBuy = b.dataset.f === "1"; localStorage.setItem("bant_onlybuy", S.onlyBuy ? "1" : "0"); renderPred(); }));
+  B.startTick();
 }
 function raceCard(r, V) {
   const R = r.rec, x = V.H, buy = R && R.buy;
   const badge = R ? (buy ? '<span class="badge buy">買い推奨</span>' : '<span class="badge skip">見送り推奨</span>') : "";
   const res = r.result ? `<span class="note">結果 ${r.result.slice(0, 3).join("-")}</span>` : "";
   return `<a class="rc ${buy ? "buy" : "skip"}" href="race.html?d=${S.date}&r=${r.race_no}">
-    <div class="h"><span class="no">${r.race_no}R</span><span class="nm">${esc(r.race_name || "")}<small>${esc(r.class_label || "")}${r.moisture != null && r.moisture !== "" ? "　水分" + esc(r.moisture) + "%" : ""}<span class="src">${esc(B.SRC[r.source] || "")}</span></small></span>${badge}<span class="go">›</span></div>
+    <div class="h"><span class="no">${r.race_no}R</span><span class="nm">${esc(r.race_name || "")}<small>${esc(r.class_label || "")}${r.moisture != null && r.moisture !== "" ? "　水分" + esc(r.moisture) + "%" : ""}<span class="src">${esc(B.SRC[r.source] || "")}</span></small>${B.tm(S.date, r)}</span>${badge}<span class="go">›</span></div>
     ${x ? `<div class="fav"><span class="mk m-◎">◎</span>${B.wk(x.u, V.n, x.waku)}<span class="n"><b>${esc(x.name)}</b>${x.fin ? `<span class="badge ${x.fin === 1 ? "hit" : "miss"}" style="margin-left:4px">${x.fin}着</span>` : ""}${B.tags(x)}</span><span class="p"><b>${pct0(x.p3)}</b>3着以内<br>${res}</span></div>` : ""}
   </a>`;
 }

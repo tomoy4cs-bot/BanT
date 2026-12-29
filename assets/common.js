@@ -88,3 +88,22 @@ B.verdict = (r) => {
     : `<div class="verdict skip"><div class="v">見送り推奨</div><div class="w">一致の◎の3着以内の見込みは${B.pct0(R.p3)}（自信度${R.tier}）。基準の75%に届かないため、このレースは見送ります。</div></div>`;
 };
 B.hitBadge = (ok) => (ok == null ? "" : ok ? '<span class="badge hit">的中</span>' : '<span class="badge miss">外れ</span>');
+
+/* 発走時刻・投票締切（締切はネット投票の発走2分前）。今日のレースは締切までの残り時間も出す */
+B.at = (d, hm) => new Date(`${d}T${hm}:00+09:00`);
+B.left = (ms) => { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)}時間${m % 60 ? (m % 60) + "分" : ""}` : `${m}分`; };
+B.tm = (d, r, cls) => !r.post_time ? "" :
+  `<span class="tm${cls ? " " + cls : ""}" data-d="${d}" data-p="${r.post_time}" data-c="${r.close_time || r.post_time}"${r.result ? ' data-done="1"' : ""}>` +
+  `<span>発走 <b>${r.post_time}</b></span><span>締切 <b>${r.close_time || "—"}</b></span><em class="cd"></em></span>`;
+B.tick = () => {
+  const now = Date.now();
+  document.querySelectorAll(".tm[data-p]").forEach((el) => {
+    const c = B.at(el.dataset.d, el.dataset.c), p = B.at(el.dataset.d, el.dataset.p), cd = el.querySelector(".cd");
+    let t = "", k = "";
+    if (el.dataset.done) t = "";
+    else if (now < c && c - now <= 6 * 3600e3) { t = "締切まで " + B.left(c - now); k = c - now <= 10 * 60e3 ? "soon" : "open"; }
+    else if (now >= c && now < p.getTime() + 15 * 60e3) { t = now < p ? "締切済み・まもなく発走" : "発走済み・結果待ち"; k = "shut"; }
+    if (cd) { cd.textContent = t; cd.className = "cd " + k; }
+  });
+};
+B.startTick = () => { B.tick(); if (!B._tk) B._tk = setInterval(B.tick, 20000); };
